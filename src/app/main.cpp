@@ -2,7 +2,9 @@
 
 #include "data/BackupService.h"
 #include "data/Bootstrap.h"
+#include "data/ClientRepository.h"
 #include "data/Database.h"
+#include "data/DbError.h"
 
 #include <QApplication>
 #include <QDir>
@@ -33,6 +35,15 @@ int main(int argc, char* argv[])
     gm::bootstrap::ensureDefaultAdmin(db.connection(), &error);
     if (!error.isEmpty()) {
         QMessageBox::critical(nullptr, QApplication::applicationDisplayName(), error);
+        return 1;
+    }
+
+    // Дозаполнение ключа поиска у клиентов, созданных до миграции 002.
+    // Обычно ничего не делает. Исключение ловим здесь: цикл событий Qt ещё не запущен.
+    try {
+        gm::ClientRepository(db.connection()).rebuildSearchNames();
+    } catch (const gm::DbError& e) {
+        QMessageBox::critical(nullptr, QApplication::applicationDisplayName(), e.message());
         return 1;
     }
 

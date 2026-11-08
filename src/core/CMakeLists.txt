@@ -12,6 +12,9 @@ add_library(garage_core STATIC
     data/BackupService.cpp
     data/Bootstrap.h
     data/Bootstrap.cpp
+    data/ClientRepository.h
+    data/ClientRepository.cpp
+    data/DbError.h
     security/PasswordHasher.h
     security/PasswordHasher.cpp
 )
@@ -29,4 +32,5 @@ qt_add_resources(garage_core "migrations"
     BASE resources
     FILES
         resources/migrations/001_init.sql
+        resources/migrations/002_client_search_name.sql
 )
