@@ -10,7 +10,7 @@ namespace gm {
 
 namespace {
 
-/// Список столбцов для SELECT — в одном месте, чтобы не расходился с readClient().
+/// Список столбцов для SELECT
 const QString kColumns = QStringLiteral("id, full_name, phone, email, note");
 
 void prepare(QSqlQuery& q, const QString& sql)
@@ -32,13 +32,13 @@ QVariant nullIfEmpty(const QString& value)
     return trimmed.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(trimmed);
 }
 
-/// Текущая строка результата → Client. Порядок полей — как в kColumns.
+/// Текущая строка результата -> Client. Порядок полей — как в kColumns.
 Client readClient(const QSqlQuery& q)
 {
     Client c;
     c.id = q.value(0).toLongLong();
     c.fullName = q.value(1).toString();
-    c.phone = q.value(2).toString();   // NULL → пустая строка
+    c.phone = q.value(2).toString();   // NULL -> пустая строка
     c.email = q.value(3).toString();
     c.note = q.value(4).toString();
     return c;

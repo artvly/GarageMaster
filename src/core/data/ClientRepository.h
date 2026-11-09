@@ -11,8 +11,7 @@ namespace gm {
 
 /// Доступ к таблице clients. Только SQL, без бизнес-правил:
 /// проверку полей и запрет удаления клиента с открытыми заказами делает ClientService.
-///
-/// Ошибки: «клиента нет» → std::optional / false; сбой SQL → исключение DbError.
+/// Ошибки: «клиента нет» -> std::optional / false; сбой SQL → исключение DbError.
 class ClientRepository
 {
 public:
@@ -24,8 +23,8 @@ public:
     /// Обновляет клиента по client.id. false — клиента с таким id нет.
     bool update(const Client& client);
 
-    /// Удаляет клиента. false — клиента с таким id нет.
-    /// Если у клиента есть автомобили или заказы, БД запретит удаление (внешний ключ) → DbError.
+    /// false — клиента с таким id нет.
+    /// Если у клиента есть автомобили или заказы, БД запретит удаление (внешний ключ) -> DbError.
     bool remove(Id id);
 
     std::optional<Client> findById(Id id) const;
@@ -38,11 +37,9 @@ public:
     /// Возвращает число обновлённых записей. Безопасно вызывать при каждом запуске.
     int rebuildSearchNames();
 
-    /// ФИО → ключ для поиска: нижний регистр, «ё» → «е», лишние пробелы убраны.
+    /// ФИО - ключ для поиска: нижний регистр, «ё» → «е», лишние пробелы убраны.
     static QString makeSearchName(const QString& fullName);
 
-    /// Экранирует служебные символы LIKE (% _ \), чтобы они искались как обычные символы.
-    /// Используется вместе с «LIKE ... ESCAPE '\'».
     static QString escapeLike(const QString& text);
 
 private:

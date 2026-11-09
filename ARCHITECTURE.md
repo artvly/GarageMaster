@@ -26,7 +26,7 @@ QML, экспорт в XLSX, отчёт по загруженности маст
 | Язык | C++17 |
 | Фреймворк | Qt 6.5.3: Widgets, SQL, PrintSupport, Network (только PBKDF2) |
 | Компилятор | MinGW 11.2 64-bit (поставляется с Qt); MSVC тоже поддерживается |
-| Сборка | CMake ≥ 3.21 + Ninja |
+| Сборка | CMake ≥ 3.22 + Ninja |
 | БД | SQLite 3 через драйвер QSQLITE |
 | Тесты | Qt Test + CTest |
 | Дистрибутив | windeployqt + Inno Setup |
