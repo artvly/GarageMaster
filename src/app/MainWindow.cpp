@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "ClientsView.h"
 
 #include "data/BackupService.h"
 #include "data/Database.h"
@@ -54,6 +55,9 @@ void MainWindow::buildTabs()
         tabs->addTab(placeholder, title);
     }
     setCentralWidget(tabs);
+    delete tabs->widget(1);
+    tabs->insertTab(1, new ClientsView(m_db.connection(), tabs),
+                    QStringLiteral("Клиенты и автомобили"));
 }
 
 void MainWindow::makeBackup()
