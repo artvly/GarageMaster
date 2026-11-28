@@ -12,6 +12,8 @@ add_library(garage_core STATIC
     data/BackupService.cpp
     data/Bootstrap.h
     data/Bootstrap.cpp
+    data/CarRepository.h
+    data/CarRepository.cpp
     data/ClientRepository.h
     data/ClientRepository.cpp
     data/DbError.h

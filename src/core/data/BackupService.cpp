@@ -45,8 +45,7 @@ QString BackupService::createBackup(const QString& dir)
 
 int BackupService::rotate(const QString& dir, int keep)
 {
-    if (keep < 1)
-        keep = 1;
+    if (keep < 1) keep = 1;
     // Имена содержат дату в формате yyyy-MM-dd_HH-mm-ss, поэтому сортировка
     // по имени по убыванию = от новых к старым.
     const QFileInfoList files = QDir(dir).entryInfoList({kPrefix + QStringLiteral("*") + kSuffix},

@@ -21,13 +21,13 @@ enum class OrderStatus {
 
 namespace order_status {
 
-/// Код для хранения в БД ('accepted', 'in_progress', ...).
+/// Код для хранения в БД ('accepted', 'in_progress', 'ready', 'issued', 'cancelled').
 QString toDb(OrderStatus status);
 
-/// Разбор кода из БД; std::nullopt для неизвестного значения.
+/// Разбор кода из БД;
 std::optional<OrderStatus> fromDb(const QString& code);
 
-/// Название для интерфейса и печатных форм («Принят», «В работе», ...).
+/// Название для интерфейса и печатных форм («Принят», «В работе», "Готов к выдаче", "Выдан", "Отменён").
 QString displayName(OrderStatus status);
 
 /// Допустим ли переход from → to.
