@@ -19,6 +19,8 @@ add_library(garage_core STATIC
     data/DbError.h
     security/PasswordHasher.h
     security/PasswordHasher.cpp
+    security/PasswordUpdate.h
+    security/PasswordUpdate.cpp
 )
 
 target_include_directories(garage_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
