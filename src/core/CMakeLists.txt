@@ -6,6 +6,7 @@ add_library(garage_core STATIC
     domain/Money.cpp
     domain/OrderStatus.h
     domain/OrderStatus.cpp
+    
     data/Database.h
     data/Database.cpp
     data/BackupService.h
@@ -17,10 +18,21 @@ add_library(garage_core STATIC
     data/ClientRepository.h
     data/ClientRepository.cpp
     data/DbError.h
+    data/OrderRepository.cpp
+    data/OrderRepository.h
+    data/SqlQueryUtils.h
+
     security/PasswordHasher.h
     security/PasswordHasher.cpp
     security/PasswordUpdate.h
     security/PasswordUpdate.cpp
+    
+    services/OrderService.h
+    services/OrderService.cpp
+    
+    
+    
+    
 )
 
 target_include_directories(garage_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

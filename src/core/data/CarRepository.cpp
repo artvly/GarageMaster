@@ -1,8 +1,7 @@
 #include "data/CarRepository.h"
 
-#include "data/DbError.h"
+#include "data/SqlQueryUtils.h"
 
-#include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
 
@@ -12,18 +11,6 @@ namespace {
 
 /// Список столбцов для SELECT
 const QString kColumns = QStringLiteral("id, client_id, plate, brand, model, vin, year, mileage");
-
-void prepare(QSqlQuery& q, const QString& sql)
-{
-    if (!q.prepare(sql))
-        throw DbError(QStringLiteral("Ошибка подготовки запроса: %1").arg(q.lastError().text()));
-}
-
-void exec(QSqlQuery& q)
-{
-    if (!q.exec())
-        throw DbError(QStringLiteral("Ошибка запроса к БД: %1").arg(q.lastError().text()));
-}
 
 /// Пустое необязательное поле сохраняется как SQL NULL.
 QVariant nullIfEmpty(const QString& value)
@@ -71,41 +58,41 @@ CarRepository::CarRepository(QSqlDatabase db)
 Id CarRepository::add(const Car& car)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral(
+    prepareOrThrow(q, QStringLiteral(
         "INSERT INTO cars (client_id, plate, brand, model, vin, year, mileage) "
         "VALUES (:clientId, :plate, :brand, :model, :vin, :year, :mileage)"));
     bindCar(q, car);
-    exec(q);
+    execOrThrow(q);
     return q.lastInsertId().toLongLong();
 }
 
 bool CarRepository::update(const Car& car)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral(
+    prepareOrThrow(q, QStringLiteral(
         "UPDATE cars SET client_id = :clientId, plate = :plate, "
         "brand = :brand, model = :model, vin = :vin, year = :year, mileage = :mileage WHERE id = :id"));
     bindCar(q, car);
     q.bindValue(QStringLiteral(":id"), car.id);
-    exec(q);
+    execOrThrow(q);
     return q.numRowsAffected() > 0;
 }
 
 bool CarRepository::remove(Id id)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral("DELETE FROM cars WHERE id = :id"));
+    prepareOrThrow(q, QStringLiteral("DELETE FROM cars WHERE id = :id"));
     q.bindValue(QStringLiteral(":id"), id);
-    exec(q);
+    execOrThrow(q);
     return q.numRowsAffected() > 0;
 }
 
 std::optional<Car> CarRepository::findById(Id id) const
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral("SELECT %1 FROM cars WHERE id = :id").arg(kColumns));
+    prepareOrThrow(q, QStringLiteral("SELECT %1 FROM cars WHERE id = :id").arg(kColumns));
     q.bindValue(QStringLiteral(":id"), id);
-    exec(q);
+    execOrThrow(q);
     if (!q.next())
         return std::nullopt;
     return readCar(q);
@@ -114,10 +101,10 @@ std::optional<Car> CarRepository::findById(Id id) const
 QList<Car> CarRepository::listByClient(Id clientId) const
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral("SELECT %1 FROM cars WHERE client_id = :client_id "
+    prepareOrThrow(q, QStringLiteral("SELECT %1 FROM cars WHERE client_id = :client_id "
                               "ORDER BY plate, id").arg(kColumns));
     q.bindValue(QStringLiteral(":client_id"), clientId);
-    exec(q);
+    execOrThrow(q);
 
     QList<Car> cars;
     while (q.next())

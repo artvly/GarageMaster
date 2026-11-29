@@ -5,6 +5,8 @@ qt_add_executable(garage_app
     MainWindow.cpp
     ClientsView.h
     ClientsView.cpp
+    OrdersView.h
+    OrdersView.cpp
 )
 
 set_target_properties(garage_app PROPERTIES

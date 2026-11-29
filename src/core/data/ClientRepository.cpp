@@ -1,6 +1,7 @@
 #include "data/ClientRepository.h"
 
 #include "data/DbError.h"
+#include "data/SqlQueryUtils.h"
 
 #include <QSqlError>
 #include <QSqlQuery>
@@ -12,18 +13,6 @@ namespace {
 
 /// Список столбцов для SELECT
 const QString kColumns = QStringLiteral("id, full_name, phone, email, note");
-
-void prepare(QSqlQuery& q, const QString& sql)
-{
-    if (!q.prepare(sql))
-        throw DbError(QStringLiteral("Ошибка подготовки запроса: %1").arg(q.lastError().text()));
-}
-
-void exec(QSqlQuery& q)
-{
-    if (!q.exec())
-        throw DbError(QStringLiteral("Ошибка запроса к БД: %1").arg(q.lastError().text()));
-}
 
 /// Пустая строка сохраняется как NULL: «телефон не указан», а не «телефон — пустая строка».
 QVariant nullIfEmpty(const QString& value)
@@ -64,41 +53,41 @@ ClientRepository::ClientRepository(QSqlDatabase db)
 Id ClientRepository::add(const Client& client)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral(
+    prepareOrThrow(q, QStringLiteral(
         "INSERT INTO clients (full_name, search_name, phone, email, note) "
         "VALUES (:full_name, :search_name, :phone, :email, :note)"));
     bindClient(q, client);
-    exec(q);
+    execOrThrow(q);
     return q.lastInsertId().toLongLong();
 }
 
 bool ClientRepository::update(const Client& client)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral(
+    prepareOrThrow(q, QStringLiteral(
         "UPDATE clients SET full_name = :full_name, search_name = :search_name, "
         "phone = :phone, email = :email, note = :note WHERE id = :id"));
     bindClient(q, client);
     q.bindValue(QStringLiteral(":id"), client.id);
-    exec(q);
+    execOrThrow(q);
     return q.numRowsAffected() > 0;
 }
 
 bool ClientRepository::remove(Id id)
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral("DELETE FROM clients WHERE id = :id"));
+    prepareOrThrow(q, QStringLiteral("DELETE FROM clients WHERE id = :id"));
     q.bindValue(QStringLiteral(":id"), id);
-    exec(q);
+    execOrThrow(q);
     return q.numRowsAffected() > 0;
 }
 
 std::optional<Client> ClientRepository::findById(Id id) const
 {
     QSqlQuery q(m_db);
-    prepare(q, QStringLiteral("SELECT %1 FROM clients WHERE id = :id").arg(kColumns));
+    prepareOrThrow(q, QStringLiteral("SELECT %1 FROM clients WHERE id = :id").arg(kColumns));
     q.bindValue(QStringLiteral(":id"), id);
-    exec(q);
+    execOrThrow(q);
     if (!q.next())
         return std::nullopt;
     return readClient(q);
@@ -110,12 +99,12 @@ QList<Client> ClientRepository::search(const QString& text, int limit) const
 
     QSqlQuery q(m_db);
     if (needle.isEmpty()) {
-        prepare(q, QStringLiteral("SELECT %1 FROM clients ORDER BY search_name LIMIT :limit")
+        prepareOrThrow(q, QStringLiteral("SELECT %1 FROM clients ORDER BY search_name LIMIT :limit")
                        .arg(kColumns));
     } else {
         // Один и тот же шаблон привязан дважды под разными именами: так надёжнее,
         // чем повторять одно имя параметра в запросе.
-        prepare(q, QStringLiteral(
+        prepareOrThrow(q, QStringLiteral(
                        "SELECT %1 FROM clients "
                        "WHERE search_name LIKE :p_name ESCAPE '\\' "
                        "   OR phone       LIKE :p_phone ESCAPE '\\' "
@@ -126,7 +115,7 @@ QList<Client> ClientRepository::search(const QString& text, int limit) const
         q.bindValue(QStringLiteral(":p_phone"), pattern);
     }
     q.bindValue(QStringLiteral(":limit"), limit);
-    exec(q);
+    execOrThrow(q);
 
     QList<Client> result;
     while (q.next())
@@ -140,8 +129,8 @@ int ClientRepository::rebuildSearchNames()
     QList<QPair<Id, QString>> pending;
     {
         QSqlQuery q(m_db);
-        prepare(q, QStringLiteral("SELECT id, full_name FROM clients WHERE search_name = ''"));
-        exec(q);
+        prepareOrThrow(q, QStringLiteral("SELECT id, full_name FROM clients WHERE search_name = ''"));
+        execOrThrow(q);
         while (q.next())
             pending.append({q.value(0).toLongLong(), q.value(1).toString()});
     }
@@ -153,11 +142,11 @@ int ClientRepository::rebuildSearchNames()
         throw DbError(QStringLiteral("Не удалось начать транзакцию: %1").arg(m_db.lastError().text()));
     try {
         QSqlQuery q(m_db);
-        prepare(q, QStringLiteral("UPDATE clients SET search_name = :search_name WHERE id = :id"));
+        prepareOrThrow(q, QStringLiteral("UPDATE clients SET search_name = :search_name WHERE id = :id"));
         for (const auto& [id, fullName] : pending) {
             q.bindValue(QStringLiteral(":search_name"), makeSearchName(fullName));
             q.bindValue(QStringLiteral(":id"), id);
-            exec(q);
+            execOrThrow(q);
         }
     } catch (...) {
         m_db.rollback();
