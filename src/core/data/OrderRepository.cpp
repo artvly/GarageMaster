@@ -79,6 +79,66 @@ std::optional<Order> OrderRepository::findById(Id id) const
     return std::nullopt;
 }
 
+bool OrderRepository::updateDetails(const Order& order, OrderStatus expectedStatus)
+{
+    QSqlQuery query(m_db);
+    prepareOrThrow(query, QStringLiteral(
+        "UPDATE orders SET client_id = :client, car_id = :car, mileage = :mileage, "
+        "complaint = :complaint WHERE id = :id AND status = :status "
+        "AND EXISTS (SELECT 1 FROM cars WHERE id = :vehicle AND client_id = :owner)"));
+    query.bindValue(QStringLiteral(":client"), order.clientId);
+    query.bindValue(QStringLiteral(":car"), order.carId);
+    query.bindValue(QStringLiteral(":vehicle"), order.carId);
+    query.bindValue(QStringLiteral(":owner"), order.clientId);
+    query.bindValue(QStringLiteral(":mileage"),
+                    order.mileage ? QVariant(*order.mileage) : QVariant(QMetaType::fromType<int>()));
+    const auto complaint = order.complaint.trimmed();
+    query.bindValue(QStringLiteral(":complaint"),
+                    complaint.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(complaint));
+    query.bindValue(QStringLiteral(":id"), order.id);
+    query.bindValue(QStringLiteral(":status"), order_status::toDb(expectedStatus));
+    execOrThrow(query);
+    return query.numRowsAffected() == 1;
+}
+
+bool OrderRepository::remove(Id id)
+{
+    QSqlQuery query(m_db);
+    prepareOrThrow(query, QStringLiteral(
+        "DELETE FROM orders WHERE id = :id "
+        "AND NOT EXISTS (SELECT 1 FROM order_parts WHERE order_id = orders.id) "
+        "AND NOT EXISTS (SELECT 1 FROM stock_movements WHERE order_id = orders.id)"));
+    query.bindValue(QStringLiteral(":id"), id);
+    execOrThrow(query);
+    return query.numRowsAffected() == 1;
+}
+
+bool OrderRepository::updateStatus(Id id, OrderStatus from, OrderStatus to)
+{
+    QSqlQuery query(m_db);
+    prepareOrThrow(query, QStringLiteral(
+        "UPDATE orders SET status = :target, closed_at = "
+        "CASE WHEN :final THEN strftime('%Y-%m-%dT%H:%M:%SZ', 'now') ELSE NULL END "
+        "WHERE id = :id AND status = :source"));
+    query.bindValue(QStringLiteral(":target"), order_status::toDb(to));
+    query.bindValue(QStringLiteral(":final"), order_status::isFinal(to));
+    query.bindValue(QStringLiteral(":id"), id);
+    query.bindValue(QStringLiteral(":source"), order_status::toDb(from));
+    execOrThrow(query);
+    return query.numRowsAffected() == 1;
+}
+
+void OrderRepository::addStatusHistory(Id id, OrderStatus from, OrderStatus to)
+{
+    QSqlQuery query(m_db);
+    prepareOrThrow(query, QStringLiteral(
+        "INSERT INTO order_status_history (order_id, from_status, to_status) VALUES (:id, :source, :target)"));
+    query.bindValue(QStringLiteral(":id"), id);
+    query.bindValue(QStringLiteral(":source"), order_status::toDb(from));
+    query.bindValue(QStringLiteral(":target"), order_status::toDb(to));
+    execOrThrow(query);
+}
+
 QList<OrderSummary> OrderRepository::list() const
 {
     QSqlQuery query(m_db);

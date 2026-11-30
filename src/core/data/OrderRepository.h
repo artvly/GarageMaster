@@ -22,6 +22,10 @@ public:
     explicit OrderRepository(QSqlDatabase db);
 
     Id add(const Order& order);
+    bool updateDetails(const Order& order, OrderStatus expectedStatus);
+    bool remove(Id id);
+    bool updateStatus(Id id, OrderStatus from, OrderStatus to);
+    void addStatusHistory(Id id, OrderStatus from, OrderStatus to);
 
     /// Читает основные поля заказа. Возвращает std::nullopt, если заказ не найден
     std::optional<Order> findById(Id id) const;

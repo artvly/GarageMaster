@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "ClientsView.h"
 #include "OrdersView.h"
+#include "CatalogView.h"
 
 #include "data/BackupService.h"
 #include "data/Database.h"
@@ -44,9 +45,15 @@ void MainWindow::buildTabs()
     auto* tabs = new QTabWidget(this);
     tabs->addTab(new OrdersView(m_db.connection(), tabs), QStringLiteral("Заказ-наряды"));
     tabs->addTab(new ClientsView(m_db.connection(), tabs), QStringLiteral("Клиенты и автомобили"));
+    auto* catalog = new CatalogView(m_db.connection(), false, tabs);
+    auto* stock = new CatalogView(m_db.connection(), true, tabs);
+    tabs->addTab(catalog, QStringLiteral("Каталог услуг"));
+    tabs->addTab(stock, QStringLiteral("Склад"));
+    connect(tabs, &QTabWidget::currentChanged, stock, [tabs, stock](int index) {
+        if (tabs->widget(index) == stock)
+            stock->reload();
+    });
     const QStringList sections = {
-        QStringLiteral("Каталог услуг"),
-        QStringLiteral("Склад"),
         QStringLiteral("Отчёты"),
         QStringLiteral("Пользователи"),
     };
