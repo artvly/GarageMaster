@@ -23,6 +23,8 @@ add_library(garage_core STATIC
     data/SqlQueryUtils.h
     data/CatalogRepository.h
     data/CatalogRepository.cpp
+    data/ReportRepository.h
+    data/ReportRepository.cpp
 
     security/PasswordHasher.h
     security/PasswordHasher.cpp

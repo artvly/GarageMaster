@@ -1,4 +1,5 @@
 #include "OrdersView.h"
+#include "documents/OrderPrint.h"
 
 #include "data/ClientRepository.h"
 #include "data/CatalogRepository.h"
@@ -48,11 +49,14 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(QStringLiteral("Поиск по номеру, клиенту, автомобилю или обращению"));
     m_status = new QComboBox(this);
+
     m_status->addItem(QStringLiteral("Все статусы"));
+
     for (auto status : {gm::OrderStatus::Accepted, gm::OrderStatus::InProgress,
                         gm::OrderStatus::Ready, gm::OrderStatus::Issued, gm::OrderStatus::Cancelled})
         m_status->addItem(gm::order_status::displayName(status), static_cast<int>(status));
-    m_filterDate = new QCheckBox(QStringLiteral("Дата создания"), this);
+        m_filterDate = new QCheckBox(QStringLiteral("Дата создания"), this);
+    
     m_date = new QDateEdit(QDate::currentDate(), this);
     m_date->setCalendarPopup(true);
     m_date->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
@@ -68,11 +72,14 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     auto* remove = new QPushButton(QStringLiteral("Удалить"), this);
     auto* transition = new QPushButton(QStringLiteral("Сменить статус"), this);
     auto* composition = new QPushButton(QStringLiteral("Состав заказа"), this);
+    auto* print = new QPushButton(QStringLiteral("Печать"), this);
+    
     actions->addWidget(add);
     actions->addWidget(edit);
     actions->addWidget(remove);
     actions->addWidget(transition);
     actions->addWidget(composition);
+    actions->addWidget(print);
     actions->addStretch();
     layout->addLayout(actions);
     layout->addWidget(m_table);
@@ -84,7 +91,8 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-    const auto updateActions = [this, edit, remove, transition, composition] {
+
+    const auto updateActions = [this, edit, remove, transition, composition, print] {
         const auto* item = m_table->item(m_table->currentRow(), 0);
         const bool selected = selectedId() != 0;
         const bool open = selected && !gm::order_status::isFinal(
@@ -93,7 +101,9 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
         transition->setEnabled(open);
         remove->setEnabled(selected);
         composition->setEnabled(selected);
+        print->setEnabled(selected);
     };
+
     connect(m_table, &QTableWidget::itemSelectionChanged, this, updateActions);
     connect(add, &QPushButton::clicked, this, [this] { editOrder(0); });
     connect(edit, &QPushButton::clicked, this, [this] {
@@ -103,6 +113,10 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     connect(remove, &QPushButton::clicked, this, &OrdersView::deleteSelected);
     connect(transition, &QPushButton::clicked, this, &OrdersView::changeSelectedStatus);
     connect(composition, &QPushButton::clicked, this, &OrdersView::showComposition);
+    connect(print, &QPushButton::clicked, this, [this] {
+        if (const auto id = selectedId())
+            documents::previewOrder(this, m_db, id);
+    });
     connect(m_search, &QLineEdit::textChanged, this, &OrdersView::reload);
     connect(m_status, &QComboBox::currentIndexChanged, this, &OrdersView::reload);
     connect(m_date, &QDateEdit::dateChanged, this, &OrdersView::reload);
@@ -135,6 +149,7 @@ void OrdersView::reload()
 
             const int row = m_table->rowCount();
             m_table->insertRow(row);
+            
             const QStringList cells{number, date.toString(QStringLiteral("dd.MM.yyyy HH:mm")),
                 entry.clientName, vehicle, gm::order_status::displayName(entry.order.status)};
             for (int column = 0; column < cells.size(); ++column)
@@ -165,6 +180,7 @@ void OrdersView::editOrder(qint64 id)
     }
     QDialog dialog(this);
     dialog.setWindowTitle(existing ? QStringLiteral("Изменить заказ №%1").arg(id) : QStringLiteral("Новый заказ"));
+
     auto* form = new QFormLayout(&dialog);
     auto* clients = new QComboBox(&dialog);
     auto* cars = new QComboBox(&dialog);
@@ -301,11 +317,14 @@ void OrdersView::changeSelectedStatus()
     const auto id = selectedId();
     if (!id)
         return;
+
     const auto from = static_cast<gm::OrderStatus>(
         m_table->item(m_table->currentRow(), 0)->data(Qt::UserRole + 1).toInt());
     const auto allowed = gm::order_status::allowedTransitions(from);
+    
     if (allowed.isEmpty())
         return;
+    
     QStringList choices;
     for (const auto target : allowed)
         choices.append(gm::order_status::displayName(target));
@@ -334,17 +353,20 @@ void OrdersView::showComposition()
     QDialog dialog(this);
     dialog.setWindowTitle(QStringLiteral("Состав заказа №%1").arg(id));
     dialog.resize(780, 420);
+    
     auto* layout = new QVBoxLayout(&dialog);
     auto* actions = new QHBoxLayout;
     auto* addService = new QPushButton(QStringLiteral("Добавить работу"), &dialog);
     auto* addPart = new QPushButton(QStringLiteral("Добавить запчасть"), &dialog);
     auto* remove = new QPushButton(QStringLiteral("Удалить строку"), &dialog);
+
     actions->addWidget(addService);
     actions->addWidget(addPart);
     actions->addWidget(remove);
     actions->addStretch();
     layout->addLayout(actions);
     auto* lines = new QTableWidget(0, 5, &dialog);
+
     lines->setHorizontalHeaderLabels({QStringLiteral("Тип"), QStringLiteral("Название"),
         QStringLiteral("Количество"), QStringLiteral("Цена"), QStringLiteral("Сумма")});
     lines->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
@@ -353,6 +375,7 @@ void OrdersView::showComposition()
     lines->setSelectionBehavior(QAbstractItemView::SelectRows);
     lines->setSelectionMode(QAbstractItemView::SingleSelection);
     layout->addWidget(lines);
+
     auto* total = new QLabel(&dialog);
     layout->addWidget(total, 0, Qt::AlignRight);
     auto* close = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
@@ -361,17 +384,22 @@ void OrdersView::showComposition()
 
     gm::CatalogRepository catalog(m_db);
     bool editable = false;
+
     const auto refresh = [&] {
         const auto order = gm::OrderRepository(m_db).findById(id);
         if (!order)
             throw gm::DbError(QStringLiteral("Заказ больше недоступен."));
-        editable = gm::order_status::isOpen(order->status);
+        
+            editable = gm::order_status::isOpen(order->status);
         addService->setEnabled(editable);
         addPart->setEnabled(editable);
         lines->setRowCount(0);
         remove->setEnabled(false);
+        
         gm::money::Kopecks sum = 0;
+        
         const auto append = [&](const auto& line, bool part) {
+
             const auto max = std::numeric_limits<gm::money::Kopecks>::max();
             if (line.quantity <= 0 || line.price < 0 || line.price > (max - sum) / line.quantity)
                 throw gm::DbError(QStringLiteral("Сумма заказа превышает допустимое значение."));
@@ -387,6 +415,7 @@ void OrdersView::showComposition()
             lines->item(row, 0)->setData(Qt::UserRole, line.id);
             lines->item(row, 0)->setData(Qt::UserRole + 1, part);
         };
+
         for (const auto& line : catalog.orderServices(id))
             append(line, false);
         for (const auto& line : catalog.orderParts(id))
@@ -402,6 +431,7 @@ void OrdersView::showComposition()
             picker.setWindowTitle(part ? QStringLiteral("Добавить запчасть") : QStringLiteral("Добавить работу"));
             auto* form = new QFormLayout(&picker);
             auto* choices = new QComboBox(&picker);
+
             if (part) {
                 for (const auto& item : catalog.parts()) {
                     if (item.isActive && item.quantity > 0)

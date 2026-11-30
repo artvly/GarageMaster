@@ -2,6 +2,7 @@
 #include "ClientsView.h"
 #include "OrdersView.h"
 #include "CatalogView.h"
+#include "documents/ReportsView.h"
 
 #include "data/BackupService.h"
 #include "data/Database.h"
@@ -15,9 +16,7 @@
 #include <QTabWidget>
 
 MainWindow::MainWindow(gm::Database& db, QString backupDir, QWidget* parent)
-    : QMainWindow(parent)
-    , m_db(db)
-    , m_backupDir(std::move(backupDir))
+    : QMainWindow(parent), m_db(db), m_backupDir(std::move(backupDir))
 {
     setWindowTitle(QApplication::applicationDisplayName());
     resize(1200, 760);
@@ -43,18 +42,21 @@ void MainWindow::buildMenu()
 void MainWindow::buildTabs()
 {
     auto* tabs = new QTabWidget(this);
+
     tabs->addTab(new OrdersView(m_db.connection(), tabs), QStringLiteral("Заказ-наряды"));
     tabs->addTab(new ClientsView(m_db.connection(), tabs), QStringLiteral("Клиенты и автомобили"));
     auto* catalog = new CatalogView(m_db.connection(), false, tabs);
     auto* stock = new CatalogView(m_db.connection(), true, tabs);
+
     tabs->addTab(catalog, QStringLiteral("Каталог услуг"));
     tabs->addTab(stock, QStringLiteral("Склад"));
+    
     connect(tabs, &QTabWidget::currentChanged, stock, [tabs, stock](int index) {
         if (tabs->widget(index) == stock)
             stock->reload();
     });
+    tabs->addTab(new ReportsView(m_db.connection(), tabs), QStringLiteral("Отчёты"));
     const QStringList sections = {
-        QStringLiteral("Отчёты"),
         QStringLiteral("Пользователи"),
     };
     for (const QString& title : sections) {

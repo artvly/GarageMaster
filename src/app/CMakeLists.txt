@@ -9,6 +9,18 @@ qt_add_executable(garage_app
     OrdersView.cpp
     CatalogView.h
     CatalogView.cpp
+    documents/OrderPrint.h
+    documents/OrderPrint.cpp
+    documents/ReportsView.h
+    documents/ReportsView.cpp
+    documents/CsvExporter.h
+    documents/CsvExporter.cpp
+)
+
+qt_add_resources(garage_app "document_templates"
+    PREFIX "/documents"
+    BASE documents
+    FILES documents/templates/order.html
 )
 
 set_target_properties(garage_app PROPERTIES
