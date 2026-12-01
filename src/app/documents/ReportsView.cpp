@@ -101,10 +101,10 @@ ReportsView::Report ReportsView::loadReport() const
     const auto from = m_from->date();
     const auto through = m_through->date();
 
-    report.headers = {QStringLiteral("Заказ"), QStringLiteral("Дата выдачи")};
+    report.headers = {QStringLiteral("Заказ")};
     
     if (m_type->currentIndex() == 0) {
-        report.headers.append(QStringLiteral("Сумма, ₽"));
+        report.headers.append({QStringLiteral("Дата выдачи"), QStringLiteral("Сумма, ₽")});
         gm::money::Kopecks total = 0;
         for (const auto& row : repo.revenue(from, through)) {
             if (row.total > std::numeric_limits<gm::money::Kopecks>::max() - total)
@@ -114,9 +114,10 @@ ReportsView::Report ReportsView::loadReport() const
         }
         report.summary = QStringLiteral("Выручка за период %1").arg(gm::money::format(total));
     } else {
-        report.headers.append({QStringLiteral("Работа"), QStringLiteral("Количество"), QStringLiteral("Сумма, ₽")});
+        report.headers.append({QStringLiteral("Дата выполнения"), QStringLiteral("Работа"),
+                               QStringLiteral("Количество"), QStringLiteral("Сумма, ₽")});
         for (const auto& row : repo.completedWork(from, through))
-            report.rows.append({QString::number(row.orderId), dateText(row.issuedAt), row.name,
+            report.rows.append({QString::number(row.orderId), dateText(row.completedAt), row.name,
                                 QString::number(row.quantity), amountText(row.total)});
         report.summary = QStringLiteral("Строк работ: %1").arg(report.rows.size());
     }

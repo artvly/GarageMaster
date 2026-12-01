@@ -14,7 +14,7 @@ struct RevenueRow {
 
 struct CompletedWorkRow {
     Id orderId;
-    QDateTime issuedAt;
+    QDateTime completedAt;
     QString name;
     qint64 quantity;
     money::Kopecks total;

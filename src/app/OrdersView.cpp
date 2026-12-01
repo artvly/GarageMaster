@@ -95,11 +95,12 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     const auto updateActions = [this, edit, remove, transition, composition, print] {
         const auto* item = m_table->item(m_table->currentRow(), 0);
         const bool selected = selectedId() != 0;
-        const bool open = selected && !gm::order_status::isFinal(
-            static_cast<gm::OrderStatus>(item->data(Qt::UserRole + 1).toInt()));
-        edit->setEnabled(open);
-        transition->setEnabled(open);
-        remove->setEnabled(selected);
+        const auto status = selected
+            ? static_cast<gm::OrderStatus>(item->data(Qt::UserRole + 1).toInt())
+            : gm::OrderStatus::Cancelled;
+        edit->setEnabled(selected && gm::order_status::isOpen(status));
+        transition->setEnabled(selected && !gm::order_status::allowedTransitions(status).isEmpty());
+        remove->setEnabled(selected && status != gm::OrderStatus::Issued);
         composition->setEnabled(selected);
         print->setEnabled(selected);
     };
@@ -305,7 +306,7 @@ void OrdersView::deleteSelected()
     try {
         if (!gm::OrderRepository(m_db).remove(id))
             QMessageBox::warning(this, QStringLiteral("Удаление заказа"),
-                QStringLiteral("Заказ уже удалён или связан с запчастями либо движениями склада."));
+                QStringLiteral("Удаление доступно для невыданных заказов без запчастей и движений склада."));
         reload();
     } catch (const gm::DbError& error) {
         QMessageBox::warning(this, QStringLiteral("Удаление заказа"), error.message());

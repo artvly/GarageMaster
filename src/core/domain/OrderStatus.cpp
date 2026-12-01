@@ -48,6 +48,7 @@ QList<OrderStatus> allowedTransitions(OrderStatus from)
     case OrderStatus::Ready:
         return {OrderStatus::Issued, OrderStatus::InProgress};
     case OrderStatus::Issued:
+        return {OrderStatus::Ready};
     case OrderStatus::Cancelled:
         return {};
     }

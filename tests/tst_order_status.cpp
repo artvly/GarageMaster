@@ -33,6 +33,7 @@ private slots:
         // Возвраты
         QTest::newRow("в работе → принят")   << OrderStatus::InProgress << OrderStatus::Accepted   << true;
         QTest::newRow("готов → в работе")    << OrderStatus::Ready      << OrderStatus::InProgress << true;
+        QTest::newRow("выдан → готов")       << OrderStatus::Issued     << OrderStatus::Ready      << true;
         // Отмена
         QTest::newRow("принят → отменён")    << OrderStatus::Accepted   << OrderStatus::Cancelled  << true;
         QTest::newRow("в работе → отменён")  << OrderStatus::InProgress << OrderStatus::Cancelled  << true;
@@ -41,6 +42,7 @@ private slots:
         QTest::newRow("принят → готов")      << OrderStatus::Accepted   << OrderStatus::Ready      << false;
         QTest::newRow("готов → отменён")     << OrderStatus::Ready      << OrderStatus::Cancelled  << false;
         QTest::newRow("выдан → в работе")    << OrderStatus::Issued     << OrderStatus::InProgress << false;
+        QTest::newRow("выдан → отменён")     << OrderStatus::Issued     << OrderStatus::Cancelled  << false;
         QTest::newRow("отменён → принят")    << OrderStatus::Cancelled  << OrderStatus::Accepted   << false;
         QTest::newRow("принят → принят")     << OrderStatus::Accepted   << OrderStatus::Accepted   << false;
     }
@@ -58,7 +60,7 @@ private slots:
         QVERIFY(os::isFinal(OrderStatus::Issued));
         QVERIFY(os::isFinal(OrderStatus::Cancelled));
         QVERIFY(os::isOpen(OrderStatus::Ready));
-        QVERIFY(os::allowedTransitions(OrderStatus::Issued).isEmpty());
+        QVERIFY(os::allowedTransitions(OrderStatus::Cancelled).isEmpty());
     }
 };
 

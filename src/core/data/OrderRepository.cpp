@@ -105,7 +105,7 @@ bool OrderRepository::remove(Id id)
 {
     QSqlQuery query(m_db);
     prepareOrThrow(query, QStringLiteral(
-        "DELETE FROM orders WHERE id = :id "
+        "DELETE FROM orders WHERE id = :id AND status <> 'issued' "
         "AND NOT EXISTS (SELECT 1 FROM order_parts WHERE order_id = orders.id) "
         "AND NOT EXISTS (SELECT 1 FROM stock_movements WHERE order_id = orders.id)"));
     query.bindValue(QStringLiteral(":id"), id);
