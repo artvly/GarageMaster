@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "LoginDialog.h"
 
 #include "data/BackupService.h"
 #include "data/Bootstrap.h"
@@ -9,6 +10,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QMessageBox>
+#include <QSettings>
 #include <QStandardPaths>
 
 int main(int argc, char* argv[])
@@ -22,7 +24,8 @@ int main(int argc, char* argv[])
     // %APPDATA%\GarageMaster\GarageMaster\ в Windows
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     const QString dbPath = QDir(dataDir).filePath(QStringLiteral("garage.sqlite"));
-    const QString backupDir = QDir(dataDir).filePath(QStringLiteral("backups"));
+    const QString backupDir = QSettings().value(QStringLiteral("backup/directory"),
+        QDir(dataDir).filePath(QStringLiteral("backups"))).toString();
 
     gm::Database db;
     if (!db.open(dbPath)) {
@@ -47,16 +50,24 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // TODO(этап 1): окно входа LoginDialog перед главным окном.
+    const auto user = auth::signIn(db.connection());
+    if (!user)
+        return 0;
 
-    MainWindow window(db, backupDir);
+    MainWindow window(db, *user, backupDir);
     window.show();
     const int rc = QApplication::exec();
 
-    // Автоматическая резервная копия при закрытии (ТЗ, функции администратора).
+    // Автоматическое копирование выполняется после завершения рабочей сессии.
     gm::BackupService backup(db.connection());
-    if (!backup.createBackup(backupDir).isEmpty())
-        gm::BackupService::rotate(backupDir, 10);
+    const auto directory = window.backupDirectory();
+    if (backup.createBackup(directory, gm::BackupService::Kind::Automatic).isEmpty()) {
+        QMessageBox::warning(nullptr, QApplication::applicationDisplayName(),
+            QStringLiteral("Не удалось создать автоматическую копию в %1:\n%2")
+                .arg(directory, backup.lastError()));
+    } else {
+        gm::BackupService::rotate(directory, 10, gm::BackupService::Kind::Automatic);
+    }
 
     return rc;
 }

@@ -21,6 +21,8 @@ add_library(garage_core STATIC
     data/OrderRepository.cpp
     data/OrderRepository.h
     data/SqlQueryUtils.h
+    data/UserRepository.h
+    data/UserRepository.cpp
     data/CatalogRepository.h
     data/CatalogRepository.cpp
     data/ReportRepository.h

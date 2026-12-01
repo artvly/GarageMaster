@@ -12,15 +12,17 @@ namespace gm {
 class BackupService
 {
 public:
+    enum class Kind { Manual, Automatic };
+
     explicit BackupService(QSqlDatabase db);
 
     /// Создаёт файл garage_YYYY-MM-DD_HH-mm-ss.sqlite в папке dir.
     /// Возвращает путь к копии или пустую строку при ошибке (см. lastError()).
-    QString createBackup(const QString& dir);
+    QString createBackup(const QString& dir, Kind kind = Kind::Manual);
 
     /// Оставляет в папке только keep самых свежих копий, остальные удаляет.
     /// Возвращает число удалённых файлов.
-    static int rotate(const QString& dir, int keep);
+    static int rotate(const QString& dir, int keep, Kind kind = Kind::Manual);
 
     QString lastError() const { return m_lastError; }
 

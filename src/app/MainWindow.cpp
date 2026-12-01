@@ -2,6 +2,7 @@
 #include "ClientsView.h"
 #include "OrdersView.h"
 #include "CatalogView.h"
+#include "UsersView.h"
 #include "documents/ReportsView.h"
 
 #include "data/BackupService.h"
@@ -9,29 +10,32 @@
 
 #include <QApplication>
 #include <QFileDialog>
-#include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
 
-MainWindow::MainWindow(gm::Database& db, QString backupDir, QWidget* parent)
-    : QMainWindow(parent), m_db(db), m_backupDir(std::move(backupDir))
+MainWindow::MainWindow(gm::Database& db, gm::User user, QString backupDir, QWidget* parent)
+    : QMainWindow(parent), m_db(db), m_user(std::move(user)), m_backupDir(std::move(backupDir))
 {
     setWindowTitle(QApplication::applicationDisplayName());
     resize(1200, 760);
     buildMenu();
     buildTabs();
-    statusBar()->showMessage(QStringLiteral("БД: %1 (схема v%2)")
-                                 .arg(m_db.filePath())
-                                 .arg(m_db.schemaVersion()));
+    statusBar()->showMessage(QStringLiteral("%1 · %2").arg(m_user.fullName,
+        m_user.role == gm::Role::Admin ? QStringLiteral("Администратор") : QStringLiteral("Менеджер")));
 }
 
 void MainWindow::buildMenu()
 {
     QMenu* file = menuBar()->addMenu(QStringLiteral("&Файл"));
-    file->addAction(QStringLiteral("Создать резервную копию…"), this, &MainWindow::makeBackup);
-    file->addSeparator();
+    if (m_user.role == gm::Role::Admin) {
+        file->addAction(QStringLiteral("Создать резервную копию…"), this, &MainWindow::makeBackup);
+        file->addAction(QStringLiteral("Папка автоматических копий…"),
+                        this, &MainWindow::chooseBackupDirectory);
+        file->addSeparator();
+    }
     QAction* quit = file->addAction(QStringLiteral("Выход"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
 
@@ -55,16 +59,28 @@ void MainWindow::buildTabs()
         if (tabs->widget(index) == stock)
             stock->reload();
     });
-    tabs->addTab(new ReportsView(m_db.connection(), tabs), QStringLiteral("Отчёты"));
-    const QStringList sections = {
-        QStringLiteral("Пользователи"),
-    };
-    for (const QString& title : sections) {
-        auto* placeholder = new QLabel(QStringLiteral("Раздел «%1» — в разработке").arg(title));
-        placeholder->setAlignment(Qt::AlignCenter);
-        tabs->addTab(placeholder, title);
+    if (m_user.role == gm::Role::Admin) {
+        tabs->addTab(new ReportsView(m_db.connection(), tabs), QStringLiteral("Отчёты"));
+        tabs->addTab(new UsersView(m_db.connection(), m_user.id, tabs), QStringLiteral("Пользователи"));
     }
     setCentralWidget(tabs);
+}
+
+void MainWindow::chooseBackupDirectory()
+{
+    const auto directory = QFileDialog::getExistingDirectory(
+        this, QStringLiteral("Папка автоматических резервных копий"), m_backupDir);
+    if (directory.isEmpty())
+        return;
+    QSettings settings;
+    settings.setValue(QStringLiteral("backup/directory"), directory);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        QMessageBox::warning(this, windowTitle(), QStringLiteral("Не удалось сохранить папку копий."));
+        return;
+    }
+    m_backupDir = directory;
+    statusBar()->showMessage(QStringLiteral("Папка автоматических копий: %1").arg(directory), 8000);
 }
 
 void MainWindow::makeBackup()

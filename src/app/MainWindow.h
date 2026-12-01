@@ -1,19 +1,21 @@
 #pragma once
 
+#include "domain/Entities.h"
+
 #include <QMainWindow>
 
 namespace gm { class Database; }
 
-/// Главное окно. Пока — каркас: разделы-вкладки, меню и строка состояния.
-/// Каждая вкладка будет заменена своим виджетом (ClientsView, OrdersView, ...).
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 public:
-    MainWindow(gm::Database& db, QString backupDir, QWidget* parent = nullptr);
+    MainWindow(gm::Database& db, gm::User user, QString backupDir, QWidget* parent = nullptr);
+    QString backupDirectory() const { return m_backupDir; }
 
 private slots:
     void makeBackup();
+    void chooseBackupDirectory();
     void showAbout();
 
 private:
@@ -21,5 +23,6 @@ private:
     void buildTabs();
 
     gm::Database& m_db;
+    gm::User m_user;
     QString m_backupDir;
 };

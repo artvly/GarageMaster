@@ -3,6 +3,10 @@ qt_add_executable(garage_app
     main.cpp
     MainWindow.h
     MainWindow.cpp
+    LoginDialog.h
+    LoginDialog.cpp
+    UsersView.h
+    UsersView.cpp
     ClientsView.h
     ClientsView.cpp
     OrdersView.h

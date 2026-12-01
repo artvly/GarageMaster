@@ -10,6 +10,7 @@ namespace gm {
 
 namespace {
 const QString kPrefix = QStringLiteral("garage_");
+const QString kAutomaticPrefix = QStringLiteral("garage_auto_");
 const QString kSuffix = QStringLiteral(".sqlite");
 } // namespace
 
@@ -18,7 +19,7 @@ BackupService::BackupService(QSqlDatabase db)
 {
 }
 
-QString BackupService::createBackup(const QString& dir)
+QString BackupService::createBackup(const QString& dir, Kind kind)
 {
     m_lastError.clear();
     if (!QDir().mkpath(dir)) {
@@ -27,10 +28,11 @@ QString BackupService::createBackup(const QString& dir)
     }
 
     const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss"));
-    QString path = QDir(dir).filePath(kPrefix + stamp + kSuffix);
+    const auto& prefix = kind == Kind::Automatic ? kAutomaticPrefix : kPrefix;
+    QString path = QDir(dir).filePath(prefix + stamp + kSuffix);
     // Две копии в одну секунду (ручная + при закрытии) — добавляем суффикс.
     for (int i = 2; QFile::exists(path); ++i)
-        path = QDir(dir).filePath(kPrefix + stamp + QStringLiteral("_%1").arg(i) + kSuffix);
+        path = QDir(dir).filePath(prefix + stamp + QStringLiteral("_%1").arg(i) + kSuffix);
 
     QSqlQuery q(m_db);
     // VACUUM INTO не принимает путь параметром — экранируем кавычки вручную.
@@ -43,12 +45,14 @@ QString BackupService::createBackup(const QString& dir)
     return path;
 }
 
-int BackupService::rotate(const QString& dir, int keep)
+int BackupService::rotate(const QString& dir, int keep, Kind kind)
 {
     if (keep < 1) keep = 1;
     // Имена содержат дату в формате yyyy-MM-dd_HH-mm-ss, поэтому сортировка
     // по имени по убыванию = от новых к старым.
-    const QFileInfoList files = QDir(dir).entryInfoList({kPrefix + QStringLiteral("*") + kSuffix},
+    const auto filter = kind == Kind::Automatic ? kAutomaticPrefix + QStringLiteral("*")
+                                                : kPrefix + QStringLiteral("[0-9]*");
+    const QFileInfoList files = QDir(dir).entryInfoList({filter + kSuffix},
                                                         QDir::Files, QDir::Name | QDir::Reversed);
     int removed = 0;
     for (int i = keep; i < files.size(); ++i) {
