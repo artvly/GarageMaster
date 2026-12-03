@@ -27,6 +27,12 @@ qt_add_resources(garage_app "document_templates"
     FILES documents/templates/order.html
 )
 
+qt_add_resources(garage_app "appearance"
+    PREFIX "/appearance"
+    BASE appearance
+    FILES appearance/garage.qss
+)
+
 set_target_properties(garage_app PROPERTIES
     OUTPUT_NAME "GarageMaster"
     WIN32_EXECUTABLE ON   # без консольного окна в Windows

@@ -61,7 +61,13 @@ std::optional<gm::User> auth::signIn(QSqlDatabase db)
 {
     QDialog dialog;
     dialog.setWindowTitle(QStringLiteral("Вход в Гараж Мастер"));
+    dialog.setMinimumWidth(420);
     auto* layout = new QFormLayout(&dialog);
+    layout->setContentsMargins(26, 22, 26, 22);
+    layout->setSpacing(12);
+    auto* heading = new QLabel(QStringLiteral("Вход в Гараж Мастер"), &dialog);
+    heading->setObjectName(QStringLiteral("signInTitle"));
+    layout->addRow(heading);
     auto* login = new QLineEdit(&dialog);
     auto* password = new QLineEdit(&dialog);
     password->setEchoMode(QLineEdit::Password);
@@ -69,6 +75,7 @@ std::optional<gm::User> auth::signIn(QSqlDatabase db)
     layout->addRow(QStringLiteral("Пароль"), password);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Войти"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Отмена"));
     layout->addRow(buttons);
 
     std::optional<gm::User> session;

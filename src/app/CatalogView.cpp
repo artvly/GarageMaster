@@ -48,8 +48,11 @@ CatalogView::CatalogView(QSqlDatabase db, bool stock, QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     auto* buttons = new QHBoxLayout;
     auto* add = new QPushButton(QStringLiteral("Добавить"), this);
+    add->setProperty("appearance", QStringLiteral("primary"));
     auto* change = new QPushButton(QStringLiteral("Изменить"), this);
     auto* action = new QPushButton(stock ? QStringLiteral("Приход") : QStringLiteral("Удалить"), this);
+    if (!stock)
+        action->setProperty("appearance", QStringLiteral("danger"));
     buttons->addWidget(add);
     buttons->addWidget(change);
     buttons->addWidget(action);

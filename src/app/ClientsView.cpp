@@ -77,8 +77,10 @@ ClientsView::ClientsView(QSqlDatabase db, QWidget* parent)
     auto* clientLayout = new QVBoxLayout(clients);
     auto* clientButtons = new QHBoxLayout;
     auto* addClient = new QPushButton(QStringLiteral("Добавить клиента"), clients);
+    addClient->setProperty("appearance", QStringLiteral("primary"));
     m_editClient = new QPushButton(QStringLiteral("Изменить клиента"), clients);
     m_deleteClient = new QPushButton(QStringLiteral("Удалить клиента"), clients);
+    m_deleteClient->setProperty("appearance", QStringLiteral("danger"));
 
     clientButtons->addWidget(addClient);
     clientButtons->addWidget(m_editClient);
@@ -97,6 +99,7 @@ ClientsView::ClientsView(QSqlDatabase db, QWidget* parent)
     carLayout->addWidget(new QLabel(QStringLiteral("Автомобили выбранного клиента"), cars));
     auto* carButtons = new QHBoxLayout;
     m_addCar = new QPushButton(QStringLiteral("Добавить автомобиль"), cars);
+    m_addCar->setProperty("appearance", QStringLiteral("primary"));
     m_editCar = new QPushButton(QStringLiteral("Изменить автомобиль"), cars);
 
     carButtons->addWidget(m_addCar);

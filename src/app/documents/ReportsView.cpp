@@ -58,6 +58,7 @@ ReportsView::ReportsView(QSqlDatabase db, QWidget* parent)
     controls->addWidget(new QLabel(QStringLiteral("По"), this));
     controls->addWidget(m_through);
     auto* show = new QPushButton(QStringLiteral("Сформировать"), this);
+    show->setProperty("appearance", QStringLiteral("primary"));
     controls->addWidget(show);
     controls->addStretch();
     layout->addLayout(controls);

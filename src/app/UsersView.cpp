@@ -30,8 +30,10 @@ UsersView::UsersView(QSqlDatabase db, gm::Id administratorId, QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     auto* actions = new QHBoxLayout;
     auto* add = new QPushButton(QStringLiteral("Добавить пользователя"), this);
+    add->setProperty("appearance", QStringLiteral("primary"));
     auto* change = new QPushButton(QStringLiteral("Изменить"), this);
     auto* remove = new QPushButton(QStringLiteral("Удалить"), this);
+    remove->setProperty("appearance", QStringLiteral("danger"));
 
     actions->addWidget(add);
     actions->addWidget(change);

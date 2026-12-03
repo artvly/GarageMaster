@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
 #include <QMessageBox>
 #include <QSettings>
 #include <QStandardPaths>
@@ -16,6 +17,10 @@
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
+    app.setStyle(QStringLiteral("Fusion"));
+    QFile appearance(QStringLiteral(":/appearance/garage.qss"));
+    if (appearance.open(QIODevice::ReadOnly))
+        app.setStyleSheet(QString::fromUtf8(appearance.readAll()));
     QApplication::setOrganizationName(QStringLiteral("GarageMaster"));
     QApplication::setApplicationName(QStringLiteral("GarageMaster"));
     QApplication::setApplicationDisplayName(QStringLiteral("Гараж Мастер"));

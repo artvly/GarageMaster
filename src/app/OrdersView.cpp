@@ -6,6 +6,7 @@
 #include "data/DbError.h"
 #include "services/OrderService.h"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QDateEdit>
@@ -21,9 +22,11 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QVariant>
 #include <QVBoxLayout>
@@ -32,6 +35,54 @@
 #include <stdexcept>
 
 namespace {
+
+class OrderStatusDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override
+    {
+        QStyleOptionViewItem cell(option);
+        initStyleOption(&cell, index);
+        const auto text = cell.text;
+        cell.text.clear();
+        const auto* style = cell.widget ? cell.widget->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &cell, painter, cell.widget);
+
+        const auto status = static_cast<gm::OrderStatus>(
+            index.siblingAtColumn(0).data(Qt::UserRole + 1).toInt());
+        QColor background;
+        QColor foreground;
+        switch (status) {
+        case gm::OrderStatus::Accepted:   background = 0xe2edfc; foreground = 0x214c82; break;
+        case gm::OrderStatus::InProgress: background = 0xffefcf; foreground = 0x754a05; break;
+        case gm::OrderStatus::Ready:      background = 0xd8f2e7; foreground = 0x0b5b43; break;
+        case gm::OrderStatus::Issued:     background = 0xe7edf3; foreground = 0x354e67; break;
+        case gm::OrderStatus::Cancelled:  background = 0xf8e4e6; foreground = 0x8c3541; break;
+        }
+
+        auto font = cell.font;
+        font.setWeight(QFont::DemiBold);
+        const QFontMetrics metrics(font);
+        const int width = qMin(metrics.horizontalAdvance(text) + 22, cell.rect.width() - 18);
+        if (width <= 22)
+            return;
+        const int height = qMin(metrics.height() + 8, cell.rect.height() - 4);
+        const QRect badge(cell.rect.x() + 9, cell.rect.y() + (cell.rect.height() - height) / 2,
+                          width, height);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(background);
+        painter->drawRoundedRect(badge, height / 2.0, height / 2.0);
+        painter->setFont(font);
+        painter->setPen(foreground);
+        painter->drawText(badge, Qt::AlignCenter, metrics.elidedText(text, Qt::ElideRight, width - 18));
+        painter->restore();
+    }
+};
 
 QString carLabel(const QString& plate, const QString& brand, const QString& model)
 {
@@ -44,7 +95,10 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     : QWidget(parent), m_db(db), m_table(new QTableWidget(this))
 {
     auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(12);
     auto* add = new QPushButton(QStringLiteral("Новый заказ"), this);
+    add->setProperty("appearance", QStringLiteral("primary"));
     auto* filters = new QHBoxLayout;
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(QStringLiteral("Поиск по номеру, клиенту, автомобилю или обращению"));
@@ -70,6 +124,7 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     auto* actions = new QHBoxLayout;
     auto* edit = new QPushButton(QStringLiteral("Изменить"), this);
     auto* remove = new QPushButton(QStringLiteral("Удалить"), this);
+    remove->setProperty("appearance", QStringLiteral("danger"));
     auto* transition = new QPushButton(QStringLiteral("Сменить статус"), this);
     auto* composition = new QPushButton(QStringLiteral("Состав заказа"), this);
     auto* print = new QPushButton(QStringLiteral("Печать"), this);
@@ -85,9 +140,12 @@ OrdersView::OrdersView(QSqlDatabase db, QWidget* parent)
     layout->addWidget(m_table);
 
     m_table->setColumnCount(5);
+    m_table->setItemDelegateForColumn(4, new OrderStatusDelegate(m_table));
     m_table->setHorizontalHeaderLabels({QStringLiteral("Номер"), QStringLiteral("Дата"),
         QStringLiteral("Клиент"), QStringLiteral("Автомобиль"), QStringLiteral("Статус")});
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_table->verticalHeader()->hide();
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);

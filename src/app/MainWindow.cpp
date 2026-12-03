@@ -10,11 +10,17 @@
 
 #include <QApplication>
 #include <QFileDialog>
+#include <QFrame>
+#include <QGraphicsOpacityEffect>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPropertyAnimation>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QVBoxLayout>
 
 MainWindow::MainWindow(gm::Database& db, gm::User user, QString backupDir, QWidget* parent)
     : QMainWindow(parent), m_db(db), m_user(std::move(user)), m_backupDir(std::move(backupDir))
@@ -23,8 +29,20 @@ MainWindow::MainWindow(gm::Database& db, gm::User user, QString backupDir, QWidg
     resize(1200, 760);
     buildMenu();
     buildTabs();
-    statusBar()->showMessage(QStringLiteral("%1 · %2").arg(m_user.fullName,
-        m_user.role == gm::Role::Admin ? QStringLiteral("Администратор") : QStringLiteral("Менеджер")));
+    auto* bar = statusBar();
+    auto* fade = new QGraphicsOpacityEffect(bar);
+    fade->setOpacity(1);
+    bar->setGraphicsEffect(fade);
+    auto* animation = new QPropertyAnimation(fade, "opacity", bar);
+    animation->setDuration(160);
+    animation->setStartValue(0.45);
+    animation->setEndValue(1.0);
+    connect(bar, &QStatusBar::messageChanged, animation, [animation](const QString& message) {
+        if (!message.isEmpty()) {
+            animation->stop();
+            animation->start();
+        }
+    });
 }
 
 void MainWindow::buildMenu()
@@ -45,7 +63,32 @@ void MainWindow::buildMenu()
 
 void MainWindow::buildTabs()
 {
-    auto* tabs = new QTabWidget(this);
+    auto* content = new QWidget(this);
+    auto* layout = new QVBoxLayout(content);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto* header = new QFrame(content);
+    header->setObjectName(QStringLiteral("workspaceHeader"));
+    auto* headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(28, 17, 28, 17);
+    auto* title = new QLabel(QApplication::applicationDisplayName(), header);
+    title->setObjectName(QStringLiteral("workspaceTitle"));
+    auto* account = new QLabel(header);
+    account->setObjectName(QStringLiteral("workspaceAccount"));
+    account->setTextFormat(Qt::PlainText);
+    account->setText(QStringLiteral("%1 · %2").arg(m_user.fullName,
+        m_user.role == gm::Role::Admin ? QStringLiteral("Администратор") : QStringLiteral("Менеджер")));
+    headerLayout->addWidget(title);
+    headerLayout->addStretch();
+    headerLayout->addWidget(account);
+    layout->addWidget(header);
+
+    auto* workspace = new QWidget(content);
+    auto* workspaceLayout = new QVBoxLayout(workspace);
+    workspaceLayout->setContentsMargins(22, 14, 22, 14);
+    auto* tabs = new QTabWidget(workspace);
+    tabs->setObjectName(QStringLiteral("workspaceTabs"));
 
     tabs->addTab(new OrdersView(m_db.connection(), tabs), QStringLiteral("Заказ-наряды"));
     tabs->addTab(new ClientsView(m_db.connection(), tabs), QStringLiteral("Клиенты и автомобили"));
@@ -63,7 +106,9 @@ void MainWindow::buildTabs()
         tabs->addTab(new ReportsView(m_db.connection(), tabs), QStringLiteral("Отчёты"));
         tabs->addTab(new UsersView(m_db.connection(), m_user.id, tabs), QStringLiteral("Пользователи"));
     }
-    setCentralWidget(tabs);
+    workspaceLayout->addWidget(tabs);
+    layout->addWidget(workspace, 1);
+    setCentralWidget(content);
 }
 
 void MainWindow::chooseBackupDirectory()
